@@ -3,7 +3,10 @@ from contextlib import closing
 from pathlib import Path
 
 import config
+from agents.llm.openrouter import OpenRouterError
+from agents.orchestrator import run_strategy_agent
 from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -15,6 +18,11 @@ app.mount(
     StaticFiles(directory=frontend_dist / "assets", check_dir=False),
     name="assets",
 )
+
+
+class StrategyAgentRequest(BaseModel):
+    symbol: str = Field(min_length=1, max_length=20)
+    goal: str = Field(min_length=1, max_length=1000)
 
 
 @app.get("/api/stocks")
@@ -54,6 +62,16 @@ def stock_detail(symbol: str):
         "stock": dict(stock),
         "prices": [dict(price) for price in prices],
     }
+
+
+@app.post("/api/agent/strategies")
+def create_agent_strategy(request: StrategyAgentRequest):
+    try:
+        return run_strategy_agent(request.symbol, request.goal)
+    except OpenRouterError as error:
+        raise HTTPException(status_code=502, detail=str(error)) from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error)) from error
 
 
 @app.get("/{full_path:path}", include_in_schema=False)

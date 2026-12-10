@@ -1,5 +1,5 @@
 import sqlite3
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 import config
@@ -11,6 +11,14 @@ from alpaca.data.timeframe import TimeFrame
 DATABASE_PATH = Path(__file__).resolve().parent / "app.db"
 SYMBOL_CHUNK_SIZE = 200
 DATABASE_BATCH_SIZE = 200
+HISTORY_YEARS = 5
+
+
+def _years_ago(value: datetime, years: int) -> datetime:
+    try:
+        return value.replace(year=value.year - years)
+    except ValueError:
+        return value.replace(year=value.year - years, day=28)
 
 
 def get_stock_symbols():
@@ -23,6 +31,7 @@ def get_stock_symbols():
         connection.close()
 
     symbols = [row[0] for row in rows]
+    
     if not symbols:
         raise RuntimeError("No stock symbols found. Run populate_stock.py first.")
     return symbols
@@ -116,7 +125,7 @@ def main():
         config.APCA_API_SECRET_KEY,
     )
     end = datetime.now(timezone.utc)
-    start = end - timedelta(days=30)
+    start = _years_ago(end, HISTORY_YEARS)
     total_fetched = 0
     total_saved = 0
     total_chunks = (len(symbols) + SYMBOL_CHUNK_SIZE - 1) // SYMBOL_CHUNK_SIZE
