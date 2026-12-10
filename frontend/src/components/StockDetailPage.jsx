@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { CrosshairMode, createChart } from "lightweight-charts";
 import Navbar from "./Navbar.jsx";
+import StrategyChat from "./StrategyChat.jsx";
 
 const chartRanges = [
   { label: "1W", candles: 5 },
@@ -478,6 +479,7 @@ function StockDetailPage() {
           </p>
         )}
       </main>
+      <StrategyChat />
     </div>
   );
 }
