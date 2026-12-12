@@ -1,8 +1,75 @@
 # Trading Bot
 
-## Setup
+A FastAPI and React application for loading historical market data, inspecting
+stock prices, and testing constrained moving-average strategies against local
+SQLite data.
 
-Create and activate a virtual environment, then install the project dependencies:
+## Problem
+
+The project separates historical market-data storage from strategy evaluation.
+It lets a user inspect stock prices and request an LLM-assisted strategy
+without submitting paper or live orders.
+
+## Implemented Features
+
+- Alpaca-backed historical data ingestion
+- SQLite storage for stocks and daily prices
+- FastAPI stock and strategy endpoints
+- React stock-detail interface
+- OpenRouter-backed strategy generation
+- Moving-average strategy validation
+- Historical backtesting against local price bars
+- Unit tests for API errors, orchestration, parsing, market-data filtering,
+  and backtesting
+
+The application does not place orders or claim real trading performance.
+Backtest output excludes fees, slippage, and taxes.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  React[React dashboard] --> API[FastAPI]
+  API --> Market[SQLite market data]
+  API --> Agent[Strategy orchestrator]
+  Agent --> LLM[OpenRouter API]
+  Agent --> Validator[Strategy validator]
+  Agent --> Backtest[Backtest engine]
+  Backtest --> Market
+```
+
+## Technology Stack
+
+- Python and FastAPI
+- SQLite
+- React and Vite
+- Alpaca market data
+- OpenRouter
+- Python unittest
+
+## Directory Structure
+
+```text
+agents/
+  llm/
+  tools/
+  workflows/
+frontend/
+  src/
+tests/
+createdb.py
+etl.py
+populate_stock.py
+populate_prices.py
+main.py
+requirements.txt
+config.example.py
+.env.example
+```
+
+## Installation
+
+Create and activate a virtual environment, then install dependencies:
 
 ```powershell
 py -m venv .venv
@@ -10,7 +77,7 @@ py -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-Create local configuration files and add your Alpaca API credentials to `.env`:
+Create local configuration files:
 
 ```powershell
 Copy-Item .env.example .env
@@ -18,11 +85,8 @@ Copy-Item config.example.py config.py
 ```
 
 To enable the strategy agent, set `OPENROUTER_API_KEY` in the project-root
-`.env`. The model is configurable with `OPENROUTER_MODEL` (defaults to
-`openrouter/auto`); `OPENROUTER_TIMEOUT_SECONDS` defaults to 30. Optional
-`OPENROUTER_HTTP_REFERER` and `OPENROUTER_APP_TITLE` values configure OpenRouter
-attribution headers. Load historical prices into SQLite before requesting a
-strategy.
+`.env`. The model is configurable through `OPENROUTER_MODEL`.
+Never commit `.env` or `config.py`.
 
 Install and build the React frontend (requires Node.js and npm):
 
@@ -48,6 +112,54 @@ For frontend development, run `npm run dev` from `frontend` while the FastAPI
 server is running; Vite proxies API requests to port 18500. The local database,
 `.env`, `config.py`, virtual environment, and frontend build output are
 intentionally excluded from version control.
+
+## Environment Variables
+
+Copy `.env.example` to `.env` and replace placeholders:
+
+| Variable | Purpose |
+| --- | --- |
+| `APCA_API_KEY_ID` | Alpaca API key ID |
+| `APCA_API_SECRET_KEY` | Alpaca API secret |
+| `DATABASE_URL` | SQLite database path |
+| `OPENROUTER_API_KEY` | OpenRouter API key for the strategy agent |
+| `OPENROUTER_MODEL` | Optional OpenRouter model name |
+| `OPENROUTER_TIMEOUT_SECONDS` | Optional API timeout |
+| `OPENROUTER_HTTP_REFERER` | Optional attribution header |
+| `OPENROUTER_APP_TITLE` | Optional attribution title |
+
+## Testing
+
+Run the unittest suite from the project root:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The tests use temporary SQLite databases and mocks for external API calls.
+
+## API
+
+Swagger UI is available at `http://127.0.0.1:18500/docs`.
+
+- `GET /api/stocks`
+- `GET /api/stocks/{symbol}`
+- `POST /api/agent/strategies`
+
+## Known Limitations
+
+- Backtests do not include fees, slippage, taxes, or market-impact effects.
+- The agent supports daily moving-average crossover strategies only.
+- Historical price collection and refresh depend on local scripts and external
+  market-data credentials.
+- The project does not place paper or live trades.
+
+## Future Improvements
+
+- Add CI execution for the existing test suite
+- Add additional strategy types
+- Improve API pagination and data provenance
+- Add paper-trading integration only after a separate, reviewed design
 
 ## Strategy agent
 
