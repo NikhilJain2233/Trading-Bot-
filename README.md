@@ -179,10 +179,18 @@ Keep historical prices refreshed with `python populate_prices.py` and set
 Use the API through Swagger at [http://127.0.0.1:18500/docs](http://127.0.0.1:18500/docs)
 or send a request:
 
+## 🎥 Project Demo
+
+![Trading Bot Demo](./assets/VideoProject1short-ezgif.com-video-to-gif-converter.gif)
 ```powershell
+
 Invoke-RestMethod `
   -Method Post `
   -Uri http://127.0.0.1:18500/api/agent/strategies `
   -ContentType "application/json" `
+
+  
   -Body '{"symbol":"AAPL","goal":"Build a conservative trend-following strategy"}'
 ```
+
+
